@@ -20,9 +20,6 @@ public class AppActivity extends AppCompatActivity {
         binding = ActivityAppBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Set the Toolbar as the ActionBar
-        setSupportActionBar(binding.toolbar);
-
         // Delay setup until the view is laid out
         binding.getRoot().post(this::setupNavigation);
     }
@@ -32,7 +29,7 @@ public class AppActivity extends AppCompatActivity {
         AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(
                 R.id.locationsFragment, R.id.forecastFragment, R.id.futureFragment
         ).build();
-        NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
+        // Removed: NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration); // No ActionBar needed
         NavigationUI.setupWithNavController(binding.bottomNavigation, navController);
     }
 }

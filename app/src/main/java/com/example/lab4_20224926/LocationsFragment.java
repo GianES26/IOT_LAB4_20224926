@@ -57,7 +57,7 @@ public class LocationsFragment extends Fragment {
         new Thread(() -> {
             try {
                 String encodedQuery = query.replace(" ", "%20");
-                URL url = new URL("http://api.weatherapi.com/v1/search.json?key=5586a0acd5a345e0b4361158250210&q=" + encodedQuery);
+                URL url = new URL("https://api.weatherapi.com/v1/search.json?key=5586a0acd5a345e0b4361158250210&q=" + encodedQuery);  // Cambiado a HTTPS
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
 

@@ -76,7 +76,7 @@ public class FutureFragment extends Fragment {
 
         new Thread(() -> {
             try {
-                URL url = new URL("http://api.weatherapi.com/v1/" + endpoint + "?key=5586a0acd5a345e0b4361158250210&q=id:" + idStr + "&dt=" + dateStr);
+                URL url = new URL("https://api.weatherapi.com/v1/" + endpoint + "?key=5586a0acd5a345e0b4361158250210&q=id:" + idStr + "&dt=" + dateStr);  // HTTPS
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
 

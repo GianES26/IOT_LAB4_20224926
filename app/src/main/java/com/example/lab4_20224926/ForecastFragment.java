@@ -99,7 +99,7 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
 
         new Thread(() -> {
             try {
-                URL url = new URL("http://api.weatherapi.com/v1/forecast.json?key=5586a0acd5a345e0b4361158250210&q=id:" + id + "&days=" + days);
+                URL url = new URL("https://api.weatherapi.com/v1/forecast.json?key=5586a0acd5a345e0b4361158250210&q=id:" + id + "&days=" + days);  // HTTPS
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
 
