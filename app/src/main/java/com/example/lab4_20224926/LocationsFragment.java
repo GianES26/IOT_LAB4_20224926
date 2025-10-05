@@ -57,7 +57,7 @@ public class LocationsFragment extends Fragment {
         new Thread(() -> {
             try {
                 String encodedQuery = query.replace(" ", "%20");
-                URL url = new URL("https://api.weatherapi.com/v1/search.json?key=5586a0acd5a345e0b4361158250210&q=" + encodedQuery);  // Cambiado a HTTPS
+                URL url = new URL("https://api.weatherapi.com/v1/search.json?key=5586a0acd5a345e0b4361158250210&q=" + encodedQuery);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
 
@@ -77,7 +77,9 @@ public class LocationsFragment extends Fragment {
                             obj.getInt("id"),
                             obj.getString("name"),
                             obj.getString("region"),
-                            obj.getString("country")
+                            obj.getString("country"),
+                            obj.getDouble("lat"),
+                            obj.getDouble("lon")
                     ));
                 }
 
@@ -97,6 +99,7 @@ public class LocationsFragment extends Fragment {
     private void navigateToForecast(LocationModel location) {
         Bundle bundle = new Bundle();
         bundle.putInt("locationId", location.getId());
+        bundle.putString("locationName", location.getName() + ", " + location.getRegion() + ", " + location.getCountry());
         NavController navController = Navigation.findNavController(getView());
         navController.navigate(R.id.action_locations_to_forecast, bundle);
     }
@@ -107,18 +110,24 @@ class LocationModel {
     private String name;
     private String region;
     private String country;
+    private double lat;
+    private double lon;
 
-    public LocationModel(int id, String name, String region, String country) {
+    public LocationModel(int id, String name, String region, String country, double lat, double lon) {
         this.id = id;
         this.name = name;
         this.region = region;
         this.country = country;
+        this.lat = lat;
+        this.lon = lon;
     }
 
     public int getId() { return id; }
     public String getName() { return name; }
     public String getRegion() { return region; }
     public String getCountry() { return country; }
+    public double getLat() { return lat; }
+    public double getLon() { return lon; }
 }
 
 class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.ViewHolder> {
@@ -148,6 +157,7 @@ class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.ViewHolder> {
         holder.textViewName.setText("Nombre: " + location.getName());
         holder.textViewRegion.setText("Región: " + location.getRegion());
         holder.textViewCountry.setText("País: " + location.getCountry());
+        holder.textViewLatLon.setText("Lat/Lon: " + location.getLat() + ", " + location.getLon());
 
         holder.itemView.setOnClickListener(v -> listener.onItemClick(location));
     }
@@ -158,7 +168,7 @@ class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.ViewHolder> {
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView textViewId, textViewName, textViewRegion, textViewCountry;
+        TextView textViewId, textViewName, textViewRegion, textViewCountry, textViewLatLon;
 
         public ViewHolder(View itemView) {
             super(itemView);
@@ -166,6 +176,7 @@ class LocationAdapter extends RecyclerView.Adapter<LocationAdapter.ViewHolder> {
             textViewName = itemView.findViewById(R.id.textViewName);
             textViewRegion = itemView.findViewById(R.id.textViewRegion);
             textViewCountry = itemView.findViewById(R.id.textViewCountry);
+            textViewLatLon = itemView.findViewById(R.id.textViewLatLon);
         }
     }
 }

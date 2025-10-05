@@ -39,6 +39,7 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
     private SensorManager sensorManager;
     private Sensor accelerometer;
     private boolean shakeDetected = false;
+    private String locationName = "";
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -56,6 +57,8 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
             int locationId = bundle.getInt("locationId", -1);
             if (locationId != -1) {
                 binding.editTextId.setText(String.valueOf(locationId));
+                locationName = bundle.getString("locationName", "");
+                binding.textViewLocationName.setText("Locación: " + locationName);
             }
         }
 
@@ -99,7 +102,7 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
 
         new Thread(() -> {
             try {
-                URL url = new URL("https://api.weatherapi.com/v1/forecast.json?key=5586a0acd5a345e0b4361158250210&q=id:" + id + "&days=" + days);  // HTTPS
+                URL url = new URL("https://api.weatherapi.com/v1/forecast.json?key=5586a0acd5a345e0b4361158250210&q=id:" + id + "&days=" + days);
                 HttpURLConnection conn = (HttpURLConnection) url.openConnection();
                 conn.setRequestMethod("GET");
 
@@ -112,6 +115,10 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
                 br.close();
 
                 JSONObject jsonObject = new JSONObject(sb.toString());
+                if (locationName.isEmpty()) {
+                    JSONObject locationObj = jsonObject.getJSONObject("location");
+                    locationName = locationObj.getString("name") + ", " + locationObj.getString("region") + ", " + locationObj.getString("country");
+                }
                 JSONArray forecastDayArray = jsonObject.getJSONObject("forecast").getJSONArray("forecastday");
                 List<ForecastDayModel> newForecast = new ArrayList<>();
                 for (int i = 0; i < forecastDayArray.length(); i++) {
@@ -121,7 +128,8 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
                             forecastDayArray.getJSONObject(i).getString("date"),
                             dayObj.getDouble("maxtemp_c"),
                             dayObj.getDouble("mintemp_c"),
-                            condition.getString("text")
+                            condition.getString("text"),
+                            dayObj.getDouble("avgtemp_c")
                     ));
                 }
 
@@ -129,6 +137,7 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
                     forecastDays.clear();
                     forecastDays.addAll(newForecast);
                     adapter.notifyDataSetChanged();
+                    binding.textViewLocationName.setText("Locación: " + locationName);
                 });
 
             } catch (Exception e) {
@@ -146,7 +155,7 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
         float y = event.values[1];
         float z = event.values[2];
 
-        float acceleration = (float) Math.sqrt(x * x + y * y + z * z) - SensorManager.GRAVITY_EARTH;  // Ajuste para ignorar gravedad
+        float acceleration = (float) Math.sqrt(x * x + y * y + z * z) - SensorManager.GRAVITY_EARTH;
         if (acceleration > 10) {
             if (!shakeDetected) {
                 shakeDetected = true;
@@ -159,7 +168,6 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
 
     @Override
     public void onAccuracyChanged(Sensor sensor, int accuracy) {
-        // No usado
     }
 
     private void showUndoDialog() {
@@ -180,18 +188,21 @@ class ForecastDayModel {
     private double maxTemp;
     private double minTemp;
     private String condition;
+    private double avgTemp;
 
-    public ForecastDayModel(String date, double maxTemp, double minTemp, String condition) {
+    public ForecastDayModel(String date, double maxTemp, double minTemp, String condition, double avgTemp) {
         this.date = date;
         this.maxTemp = maxTemp;
         this.minTemp = minTemp;
         this.condition = condition;
+        this.avgTemp = avgTemp;
     }
 
     public String getDate() { return date; }
     public double getMaxTemp() { return maxTemp; }
     public double getMinTemp() { return minTemp; }
     public String getCondition() { return condition; }
+    public double getAvgTemp() { return avgTemp; }
 }
 
 class ForecastAdapter extends RecyclerView.Adapter<ForecastAdapter.ViewHolder> {
@@ -214,6 +225,7 @@ class ForecastAdapter extends RecyclerView.Adapter<ForecastAdapter.ViewHolder> {
         holder.textViewDate.setText("Fecha: " + day.getDate());
         holder.textViewMaxTemp.setText("Temp Máx: " + day.getMaxTemp() + "°C");
         holder.textViewMinTemp.setText("Temp Mín: " + day.getMinTemp() + "°C");
+        holder.textViewAvgTemp.setText("Temp Prom: " + day.getAvgTemp() + "°C");
         holder.textViewCondition.setText("Condición: " + day.getCondition());
     }
 
@@ -223,13 +235,14 @@ class ForecastAdapter extends RecyclerView.Adapter<ForecastAdapter.ViewHolder> {
     }
 
     static class ViewHolder extends RecyclerView.ViewHolder {
-        TextView textViewDate, textViewMaxTemp, textViewMinTemp, textViewCondition;
+        TextView textViewDate, textViewMaxTemp, textViewMinTemp, textViewAvgTemp, textViewCondition;
 
         public ViewHolder(View itemView) {
             super(itemView);
             textViewDate = itemView.findViewById(R.id.textViewDate);
             textViewMaxTemp = itemView.findViewById(R.id.textViewMaxTemp);
             textViewMinTemp = itemView.findViewById(R.id.textViewMinTemp);
+            textViewAvgTemp = itemView.findViewById(R.id.textViewAvgTemp);
             textViewCondition = itemView.findViewById(R.id.textViewCondition);
         }
     }

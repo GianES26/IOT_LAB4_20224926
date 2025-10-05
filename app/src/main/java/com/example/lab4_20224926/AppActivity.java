@@ -13,6 +13,7 @@ import com.example.lab4_20224926.databinding.ActivityAppBinding;
 public class AppActivity extends AppCompatActivity {
 
     private ActivityAppBinding binding;
+    private NavController navController;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -20,16 +21,26 @@ public class AppActivity extends AppCompatActivity {
         binding = ActivityAppBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        // Delay setup until the view is laid out
         binding.getRoot().post(this::setupNavigation);
     }
 
     private void setupNavigation() {
-        NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment);
+        navController = Navigation.findNavController(this, R.id.nav_host_fragment);
         AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(
                 R.id.locationsFragment, R.id.forecastFragment, R.id.futureFragment
         ).build();
-        // Removed: NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration); // No ActionBar needed
         NavigationUI.setupWithNavController(binding.bottomNavigation, navController);
+
+        binding.bottomNavigation.setOnItemSelectedListener(item -> {
+            NavigationUI.onNavDestinationSelected(item, navController);
+            return true;
+        });
+    }
+
+    @Override
+    public void onBackPressed() {
+        if (!navController.popBackStack()) {
+            super.onBackPressed();
+        }
     }
 }
