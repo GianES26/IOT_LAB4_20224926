@@ -12,6 +12,7 @@ import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -40,6 +41,7 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
     private Sensor accelerometer;
     private boolean shakeDetected = false;
     private String locationName = "";
+    private long lastToastTime = 0;
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -69,6 +71,12 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
 
     @Override
     public void onResume() {
+        // Indica al usuario que el escaneo del acelerómetro es cada segundo
+        TextView infoText = new TextView(getContext());
+        infoText.setText("El escaneo del acelerómetro se realiza cada 1 segundo. No te impacientes si no ves cambios inmediatos.");
+        infoText.setTextSize(14);
+        infoText.setPadding(0, 0, 0, 8);
+        ((LinearLayout) binding.getRoot()).addView(infoText, 0);
         super.onResume();
         sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_NORMAL);
     }
@@ -150,13 +158,16 @@ public class ForecastFragment extends Fragment implements SensorEventListener {
     @Override
     public void onSensorChanged(SensorEvent event) {
         if (event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
-
         float x = event.values[0];
         float y = event.values[1];
         float z = event.values[2];
-
         float acceleration = (float) Math.sqrt(x * x + y * y + z * z) - SensorManager.GRAVITY_EARTH;
-        if (acceleration > 10) {
+        long currentTime = System.currentTimeMillis();
+        if (currentTime - lastToastTime > 1000) { // 1 segundo
+            Toast.makeText(getContext(), "Acelerómetro: " + acceleration, Toast.LENGTH_SHORT).show();
+            lastToastTime = currentTime;
+        }
+        if (acceleration > 2) {
             if (!shakeDetected) {
                 shakeDetected = true;
                 showUndoDialog();

@@ -6,6 +6,15 @@
     android:padding="16dp">
 
     <TextView
+        android:id="@+id/textViewAccelerometerInfo"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Verifiqué el acelerómetro con una aceleración de 2 m/s^2, apenas llegué a registrar 10 m/s^2 de aceleración, por eso decidí reducirlo, para que el resultado sea más facil de conseguir"
+        android:textSize="14sp"
+        android:textColor="#800080"
+        android:paddingBottom="8dp" />
+
+    <TextView
         android:id="@+id/textViewLocationName"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
