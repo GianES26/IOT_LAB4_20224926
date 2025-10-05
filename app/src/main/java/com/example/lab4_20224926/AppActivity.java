@@ -32,7 +32,14 @@ public class AppActivity extends AppCompatActivity {
         NavigationUI.setupWithNavController(binding.bottomNavigation, navController);
 
         binding.bottomNavigation.setOnItemSelectedListener(item -> {
-            NavigationUI.onNavDestinationSelected(item, navController);
+            int itemId = item.getItemId();
+            if (navController.getCurrentDestination() != null && navController.getCurrentDestination().getId() == itemId) {
+                return true; // Ya estás en el destino
+            }
+            navController.navigate(itemId, null, new androidx.navigation.NavOptions.Builder()
+                    .setPopUpTo(navController.getGraph().getStartDestinationId(), false)
+                    .setLaunchSingleTop(true)
+                    .build());
             return true;
         });
     }
