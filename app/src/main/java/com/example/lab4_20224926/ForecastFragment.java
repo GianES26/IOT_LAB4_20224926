@@ -1,0 +1,236 @@
+package com.example.lab4_20224926;
+
+import android.app.AlertDialog;
+import android.content.Context;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.fragment.app.Fragment;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.example.lab4_20224926.databinding.FragmentForecastBinding;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+
+public class ForecastFragment extends Fragment implements SensorEventListener {
+
+    private FragmentForecastBinding binding;
+    private List<ForecastDayModel> forecastDays = new ArrayList<>();
+    private ForecastAdapter adapter;
+    private SensorManager sensorManager;
+    private Sensor accelerometer;
+    private boolean shakeDetected = false;
+
+    @Override
+    public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        binding = FragmentForecastBinding.inflate(inflater, container, false);
+
+        binding.recyclerView.setLayoutManager(new LinearLayoutManager(getContext()));
+        adapter = new ForecastAdapter(forecastDays);
+        binding.recyclerView.setAdapter(adapter);
+
+        sensorManager = (SensorManager) getActivity().getSystemService(Context.SENSOR_SERVICE);
+        accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+
+        Bundle bundle = getArguments();
+        if (bundle != null) {
+            int locationId = bundle.getInt("locationId", -1);
+            if (locationId != -1) {
+                binding.editTextId.setText(String.valueOf(locationId));
+            }
+        }
+
+        binding.buttonSearch.setOnClickListener(v -> searchForecast());
+
+        return binding.getRoot();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        sensorManager.registerListener(this, accelerometer, SensorManager.SENSOR_DELAY_NORMAL);
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        sensorManager.unregisterListener(this);
+    }
+
+    private void searchForecast() {
+        String idStr = binding.editTextId.getText().toString().trim();
+        String daysStr = binding.editTextDays.getText().toString().trim();
+        if (idStr.isEmpty() || daysStr.isEmpty()) {
+            Toast.makeText(getContext(), "Complete los campos", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        int id;
+        int days;
+        try {
+            id = Integer.parseInt(idStr);
+            days = Integer.parseInt(daysStr);
+        } catch (NumberFormatException e) {
+            Toast.makeText(getContext(), "Ingrese números válidos", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        if (days > 14 || days < 1) {
+            Toast.makeText(getContext(), "Días entre 1 y 14", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        new Thread(() -> {
+            try {
+                URL url = new URL("http://api.weatherapi.com/v1/forecast.json?key=5586a0acd5a345e0b4361158250210&q=id:" + id + "&days=" + days);
+                HttpURLConnection conn = (HttpURLConnection) url.openConnection();
+                conn.setRequestMethod("GET");
+
+                BufferedReader br = new BufferedReader(new InputStreamReader(conn.getInputStream()));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) {
+                    sb.append(line);
+                }
+                br.close();
+
+                JSONObject jsonObject = new JSONObject(sb.toString());
+                JSONArray forecastDayArray = jsonObject.getJSONObject("forecast").getJSONArray("forecastday");
+                List<ForecastDayModel> newForecast = new ArrayList<>();
+                for (int i = 0; i < forecastDayArray.length(); i++) {
+                    JSONObject dayObj = forecastDayArray.getJSONObject(i).getJSONObject("day");
+                    JSONObject condition = dayObj.getJSONObject("condition");
+                    newForecast.add(new ForecastDayModel(
+                            forecastDayArray.getJSONObject(i).getString("date"),
+                            dayObj.getDouble("maxtemp_c"),
+                            dayObj.getDouble("mintemp_c"),
+                            condition.getString("text")
+                    ));
+                }
+
+                new Handler(Looper.getMainLooper()).post(() -> {
+                    forecastDays.clear();
+                    forecastDays.addAll(newForecast);
+                    adapter.notifyDataSetChanged();
+                });
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                new Handler(Looper.getMainLooper()).post(() -> Toast.makeText(getContext(), "Error al buscar pronóstico", Toast.LENGTH_SHORT).show());
+            }
+        }).start();
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent event) {
+        if (event.sensor.getType() != Sensor.TYPE_ACCELEROMETER) return;
+
+        float x = event.values[0];
+        float y = event.values[1];
+        float z = event.values[2];
+
+        float acceleration = (float) Math.sqrt(x * x + y * y + z * z) - SensorManager.GRAVITY_EARTH;  // Ajuste para ignorar gravedad
+        if (acceleration > 10) {
+            if (!shakeDetected) {
+                shakeDetected = true;
+                showUndoDialog();
+            }
+        } else {
+            shakeDetected = false;
+        }
+    }
+
+    @Override
+    public void onAccuracyChanged(Sensor sensor, int accuracy) {
+        // No usado
+    }
+
+    private void showUndoDialog() {
+        new AlertDialog.Builder(getContext())
+                .setTitle("Agitación detectada")
+                .setMessage("¿Desea deshacer la última acción (limpiar lista)?")
+                .setPositiveButton("Sí", (dialog, which) -> {
+                    forecastDays.clear();
+                    adapter.notifyDataSetChanged();
+                })
+                .setNegativeButton("No", null)
+                .show();
+    }
+}
+
+class ForecastDayModel {
+    private String date;
+    private double maxTemp;
+    private double minTemp;
+    private String condition;
+
+    public ForecastDayModel(String date, double maxTemp, double minTemp, String condition) {
+        this.date = date;
+        this.maxTemp = maxTemp;
+        this.minTemp = minTemp;
+        this.condition = condition;
+    }
+
+    public String getDate() { return date; }
+    public double getMaxTemp() { return maxTemp; }
+    public double getMinTemp() { return minTemp; }
+    public String getCondition() { return condition; }
+}
+
+class ForecastAdapter extends RecyclerView.Adapter<ForecastAdapter.ViewHolder> {
+
+    private List<ForecastDayModel> forecastDays;
+
+    public ForecastAdapter(List<ForecastDayModel> forecastDays) {
+        this.forecastDays = forecastDays;
+    }
+
+    @Override
+    public ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
+        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_forecast, parent, false);
+        return new ViewHolder(view);
+    }
+
+    @Override
+    public void onBindViewHolder(ViewHolder holder, int position) {
+        ForecastDayModel day = forecastDays.get(position);
+        holder.textViewDate.setText("Fecha: " + day.getDate());
+        holder.textViewMaxTemp.setText("Temp Máx: " + day.getMaxTemp() + "°C");
+        holder.textViewMinTemp.setText("Temp Mín: " + day.getMinTemp() + "°C");
+        holder.textViewCondition.setText("Condición: " + day.getCondition());
+    }
+
+    @Override
+    public int getItemCount() {
+        return forecastDays.size();
+    }
+
+    static class ViewHolder extends RecyclerView.ViewHolder {
+        TextView textViewDate, textViewMaxTemp, textViewMinTemp, textViewCondition;
+
+        public ViewHolder(View itemView) {
+            super(itemView);
+            textViewDate = itemView.findViewById(R.id.textViewDate);
+            textViewMaxTemp = itemView.findViewById(R.id.textViewMaxTemp);
+            textViewMinTemp = itemView.findViewById(R.id.textViewMinTemp);
+            textViewCondition = itemView.findViewById(R.id.textViewCondition);
+        }
+    }
+}

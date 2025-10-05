@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<navigation xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/nav_graph"
+    app:startDestination="@id/locationsFragment">
+
+
+    <fragment
+        android:id="@+id/locationsFragment"
+        android:name="com.example.lab4_20224926.LocationsFragment"
+        android:label="Locations"
+        tools:layout="@layout/fragment_locations">
+        <action
+            android:id="@+id/action_locations_to_forecast"
+            app:destination="@id/forecastFragment" />
+    </fragment>
+
+    <fragment
+        android:id="@+id/forecastFragment"
+        android:name="com.example.lab4_20224926.ForecastFragment"
+        android:label="Pronóstico"
+        tools:layout="@layout/fragment_forecast" />
+
+    <fragment
+        android:id="@+id/futureFragment"
+        android:name="com.example.lab4_20224926.FutureFragment"
+        android:label="Futuro"
+        tools:layout="@layout/fragment_future" />
+
+</navigation>
