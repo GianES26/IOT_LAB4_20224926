@@ -20,10 +20,19 @@ public class AppActivity extends AppCompatActivity {
         binding = ActivityAppBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
+        // Set the Toolbar as the ActionBar
+        setSupportActionBar(binding.toolbar);
+
+        // Delay setup until the view is laid out
+        binding.getRoot().post(this::setupNavigation);
+    }
+
+    private void setupNavigation() {
         NavController navController = Navigation.findNavController(this, R.id.nav_host_fragment);
         AppBarConfiguration appBarConfiguration = new AppBarConfiguration.Builder(
                 R.id.locationsFragment, R.id.forecastFragment, R.id.futureFragment
         ).build();
+        NavigationUI.setupActionBarWithNavController(this, navController, appBarConfiguration);
         NavigationUI.setupWithNavController(binding.bottomNavigation, navController);
     }
 }
